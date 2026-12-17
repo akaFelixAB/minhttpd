@@ -1,75 +1,72 @@
-# 🚀 minhttpd
+# minhttpd
 
-Minimal HTTP 1.0 server written in C (with a tiny assembly `_start`), requiring only the Linux kernel. Demonstrates raw syscalls, socket programming, and simple HTTP file serving.
+A minimal HTTP 1.0 server written in C with a tiny assembly `_start`. No libc—just Linux syscalls, raw sockets, and basic file serving.
 
-## ✨ Features
-- 🪶 **Minimal dependencies:** No libc, only Linux syscalls (see `start.S`).
-- 📄 **HTTP 1.0 file server:** Serves a static file to any client (e.g., browser, curl, ncat).
-- 🍴 **Forks per connection:** Each client handled in a separate process (via `fork`).
-- 🛠️ **Manual socket setup:** No helper libraries, all socket logic in C.
+Built mostly to mess around with raw syscalls, socket programming, and seeing how small a working HTTP server can get.
 
-## 🏗️ Build
+## Features
 
-Release build:
+- **No libc:** Links directly against nothing, using raw Linux syscalls in `start.S`.
+- **Single-file serving:** Serves one static file over HTTP to browsers, `curl`, `ncat`, etc.
+- **Fork-per-connection:** Spawns a child process via `fork()` for each incoming client.
+- **Raw sockets:** All socket setup and teardown is done manually in C.
+
+## Build
 
 ```sh
+# Release (~6.6 KB)
 make release
 # Output: build/minhttpd
-wc -c build/minhttpd # About 6.6 KB
-```
 
-Debug build:
-
-```sh
+# Debug
 make debug
 # Output: build/minhttpd-debug
 ```
 
-## ▶️ Usage
+## Usage
 
-```sh
+```bash
 ./build/minhttpd <file-to-serve> [port]
-# Example:
+```
+
+If you omit [port], it defaults to 8080.
+
+### Example
+
+```bash
 ./build/minhttpd test.html 8080
 ```
 
-Default port is 8080 if not specified.
+Then hit `http://127.0.0.1:8080/` in a browser or with curl:
 
-## 🧪 Test
-
-Open another terminal and run:
-
-```sh
+```bash
 curl http://127.0.0.1:8080/
 ```
 
-Or open this URL in a web browser:
+## How it works
 
-```
-http://127.0.0.1:8080/
-```
+Binds and listens on the specified port (default 8080).
+Accepts a TCP connection and forks a process to handle it.
+Reads the request until the end of the headers (\r\n\r\n or \n\n).
+Sends back HTTP/1.1 200 OK with the file contents, or 404 Not Found if the file doesn't exist.
+Closes the connection.
 
-## ⚙️ How it works
-- Listens on the given port (default 8080).
-- Accepts TCP connections, forks a process for each client.
-- Reads HTTP request until an empty line (\r\n\r\n or \n\n).
-- Responds with HTTP/1.1 200 OK and the contents of the specified file.
-- If file not found, responds with 404 Not Found.
-- Closes the connection after serving the file.
+## Files
 
-## 📁 File structure
-- `httpd.c` — Main server logic, socket setup, HTTP parsing, file serving.
-- `start.S` — Custom entry point and syscall wrappers (no libc).
-- `Makefile` — Build rules for debug/release.
-- `test.html` — Example file to serve.
-- `LICENCE` — MIT License.
+- `httpd.c`: Server loop, socket setup, request parsing, and file serving.
 
-## 📝 Notes
-- Only supports serving a single file (no directory listing).
-- Not a full HTTP implementation (no keep-alive, no headers except status).
-- Designed for educational purposes and minimalism.
-- Uses `-nostdlib`, `-ffreestanding`, and static linking.
+- `start.S`: Custom _start entry point and syscall wrappers.
 
-## 📄 License
+- `Makefile`: Build targets for debug and release.
 
-MIT — see `LICENCE` for details.
+- `test.html`: Sample file to serve.
+
+## Notes
+
+Serves a single file only (no directory listing or routing).
+Not a full HTTP spec implementation—no keep-alive, and no response headers beyond the status line.
+Compiled with -nostdlib, -ffreestanding, and static linking.
+
+## License
+
+MIT. See LICENCE for details.
